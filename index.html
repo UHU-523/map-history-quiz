@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>史迹寻踪 · 地标定位挑战</title>
+  <link rel="stylesheet" href="css/style.css?v=8" />
+</head>
+<body>
+  <!-- 地图 -->
+  <div id="map" aria-label="中国地图">
+    <div id="mapContainer"></div>
+  </div>
+  <!-- 地图揭晓覆盖层（水波纹 + 简介卡） -->
+  <div id="mapOverlay" class="map-overlay" aria-hidden="true"></div>
+  <!-- 未配置 AK 时的提示遮罩 -->
+  <div class="config-tip" id="configTip">
+    <div class="config-tip-card">
+      <span class="seal seal-lg">史迹</span>
+      <h2>还差一步就能开图</h2>
+      <p>在 <code>js/config.js</code> 的 <code>baiduAK</code> 填入你的<br/>「JS API 浏览器类型」AK，刷新即可开始。</p>
+      <a class="btn btn-primary" href="https://lbs.baidu.com/apiconsole/key#/home" target="_blank" rel="noopener">去控制台创建 AK</a>
+      <p class="config-tip-dim">当前为 UI 预览模式，玩法逻辑已就绪。</p>
+    </div>
+  </div>
+
+  <!-- 顶部 HUD -->
+  <header class="hud">
+    <div class="hud-brand">
+      <span class="seal">史迹</span>
+      <div class="hud-title">
+        <h1>史迹寻踪</h1>
+        <p>地标定位挑战</p>
+      </div>
+    </div>
+    <ol class="round-dots" id="roundDots" aria-label="答题进度"></ol>
+    <div class="hud-stats">
+      <div class="stat">
+        <span class="stat-label">轮次</span>
+        <span class="stat-value"><b id="roundNow">1</b>/<span id="roundTotal">6</span></span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">累计</span>
+        <span class="stat-value"><b id="scoreTotal">0</b> 分</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- 题目卡 -->
+  <section class="question-card" id="questionCard" aria-live="polite">
+    <span class="q-tag" id="qTag">历史事件</span>
+    <h2 class="q-name" id="qName">—</h2>
+    <p class="q-hint" id="qHint">—</p>
+    <p class="q-guide"><span class="q-guide-dot"></span>在地图上点击你的答案</p>
+  </section>
+
+  <!-- 确认按钮（选点后出现） -->
+  <button class="btn btn-primary confirm-btn" id="confirmBtn" type="button">确认位置</button>
+
+  <!-- 作答反馈卡 -->
+  <section class="result-panel" id="resultPanel" aria-live="polite">
+    <div class="result-head">
+      <div class="result-left">
+        <span class="result-comment" id="resultComment">精准命中！</span>
+        <span class="result-distance" id="resultDistance">误差 128 公里</span>
+      </div>
+      <div class="result-score" id="resultScore">+5</div>
+    </div>
+    <p class="result-answer">正确答案：<b id="resultAnswer">古田会议</b></p>
+    <p class="result-fact" id="resultFact">—</p>
+    <button class="btn btn-primary btn-block" id="nextBtn" type="button">下一题</button>
+  </section>
+
+  <!-- 开始界面 -->
+  <section class="start-overlay" id="startOverlay">
+    <div class="start-card">
+      <div class="start-brand">
+        <span class="seal seal-lg">史迹</span>
+        <h1>史迹寻踪</h1>
+        <p>地标定位挑战</p>
+        <span class="start-divider"></span>
+      </div>
+
+      <div class="start-section">
+        <h2>玩法介绍</h2>
+        <p>每轮给出一个历史地标 / 事件的文字提示，你在地图上点击猜测它的真实位置。系统按「选点与真实位置的直线距离」计分，越近分越高。</p>
+      </div>
+
+      <div class="start-section">
+        <h2>积分规则</h2>
+        <ul>
+          <li>共 <b>6 轮</b>，满分 <b>30 分</b>，累计 <b>20 分及以上</b>挑战成功</li>
+          <li><b>普通</b> 200km / <b>困难</b> 100km / <b>专家</b> 50km 内得 5 分，每超一档扣 1 分</li>
+        </ul>
+      </div>
+
+      <div class="start-section">
+        <h2>特色</h2>
+        <div class="feature-grid">
+          <div class="feature-card">
+            <span class="feature-num">01</span>
+            <div><b>实景美图</b><p>百科简介 + 权威实景图</p></div>
+          </div>
+          <div class="feature-card">
+            <span class="feature-num">02</span>
+            <div><b>波纹揭晓</b><p>答案水波纹动画</p></div>
+          </div>
+          <div class="feature-card">
+            <span class="feature-num">03</span>
+            <div><b>随机抽题</b><p>每局都是新挑战</p></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="start-section">
+        <h2>选择难度</h2>
+        <div class="diff-options">
+          <button class="diff-btn active" type="button" data-mode="normal">
+            <b>普通</b><span>200km / 档</span><em>轻松上手</em>
+          </button>
+          <button class="diff-btn" type="button" data-mode="hard">
+            <b>困难</b><span>100km / 档</span><em>进阶挑战</em>
+          </button>
+          <button class="diff-btn" type="button" data-mode="expert">
+            <b>专家</b><span>50km / 档</span><em>大师之路</em>
+          </button>
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-block start-btn" id="startBtn" type="button">开始挑战</button>
+    </div>
+  </section>
+
+  <!-- 结算页 -->
+  <section class="final-overlay" id="finalOverlay">
+    <div class="final-card">
+      <div class="final-stars" id="finalStars">★★★</div>
+      <div class="final-score">
+        <span class="final-score-num" id="finalScore">21</span>
+        <span class="final-score-total">/ 30 分</span>
+      </div>
+      <h2 class="final-label" id="finalLabel">挑战成功</h2>
+      <p class="final-sub" id="finalSub">你对中华地标的熟悉程度令人刮目相看</p>
+      <ul class="final-review" id="finalReview"></ul>
+      <div class="final-actions">
+        <button class="btn btn-primary" id="replayBtn" type="button">再来一轮</button>
+        <button class="btn btn-ghost" id="closeBtn" type="button">关闭</button>
+      </div>
+    </div>
+  </section>
+
+  <script src="js/config.js?v=8"></script>
+  <script>
+    // 百度地图引导脚本依赖 document.write，必须在文档解析期同步注入
+    (function () {
+      var ak = (window.APP_CONFIG && window.APP_CONFIG.baiduAK) || "";
+      if (ak) {
+        document.write('<script src="https://api.map.baidu.com/api?v=4.0&ak=' + encodeURIComponent(ak) + '"><\/script>');
+      }
+    })();
+  </script>
+  <script src="js/data.js?v=8"></script>
+  <script src="js/distance.js?v=8"></script>
+  <script src="js/scoring.js?v=8"></script>
+  <script src="js/game.js?v=8"></script>
+</body>
+</html>
